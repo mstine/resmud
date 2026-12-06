@@ -451,6 +451,76 @@ fn a_carried_thing_no_realm_can_judge_is_named_and_never_tried_again() {
     }
 }
 
+/// CUST-03 at REALM-04's border: the grove's shapes use a constraint the check cannot read
+/// (`sh:pattern`, as `customs_closed_when_the_realms_shapes_use_what_the_check_cannot_read` in
+/// `tests/realm.rs`). The check's line for it refuses every candidate, the traveler as much as
+/// what she carries, so customs refuse HER first, in that line's words, and what she carries is
+/// never judged: the crossing is refused before any write, not crossed with a thing left
+/// behind. Nothing crosses and nothing is written: she stays in the smithy with the lamp and
+/// the blaster, the glade holds neither, and the grove admits neither. So she is refused the
+/// same way carrying nothing at all.
+#[test]
+fn a_crossing_into_a_realm_whose_shapes_the_check_cannot_read_is_refused_and_nothing_crosses() {
+    let pattern = |base: &std::path::Path| {
+        let shapes = base.join("realm/grove/shape.ttl");
+        let mut turtle = std::fs::read_to_string(&shapes).unwrap();
+        turtle.push_str(
+            "\n@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n\
+             <urn:resmud:realm:id:grove:shape:name> a sh:NodeShape ;\n    \
+             sh:targetClass rm:Item ;\n    \
+             sh:property [ sh:path rdfs:label ; sh:pattern \"^[a-z]+$\" ] .\n",
+        );
+        std::fs::write(shapes, turtle).unwrap();
+    };
+    const REFUSED: &str =
+        "You cannot go north: the realm's shapes use pattern, which this check can't read yet.";
+    let h = Host::traveling("smithy", &["lamp", "blaster"], pattern);
+    let before = h.snapshot();
+    let refused = h.play("sink urn:resmud:verb:name:go north");
+    assert!(
+        matches!(refused, Err(resmud::ikigai_core::Error::Conflict(_))),
+        "{refused:?}"
+    );
+    assert_eq!(said(&refused), REFUSED);
+    assert!(!said(&refused).contains("urn:"), "{refused:?}");
+    // Nothing was written: not her character atom, not her carries atom, not a realm's file.
+    assert_eq!(before, h.snapshot(), "something was written");
+    assert_eq!(
+        h.play("source urn:resmud:character:id:alice:place")
+            .unwrap(),
+        "smithy"
+    );
+    assert_eq!(inventory(&h), BOTH);
+    assert_eq!(
+        h.file("carries/alice.ttl"),
+        alice_carrying(&["lamp", "blaster"])
+    );
+    // Neither thing is in the glade, and nothing in the grove admits either: its customs say
+    // the check's line of each, and of her.
+    assert_eq!(
+        h.play("source urn:resmud:room:id:glade:content:line")
+            .unwrap(),
+        "Nothing here can be taken."
+    );
+    let line = "\"the realm's shapes use pattern, which this check can't read yet\"";
+    for judged in ["thing:id:lamp", "thing:id:blaster", "character:id:alice"] {
+        let customs = h
+            .play(&format!(
+                "source urn:resmud:realm:id:grove:customs:{judged}"
+            ))
+            .unwrap();
+        assert!(
+            customs.contains("refusal") && customs.contains(line),
+            "{judged}: {customs}"
+        );
+    }
+    // Carrying nothing, she is refused in the same words: it is her the line refuses.
+    let h = Host::traveling("smithy", &[], pattern);
+    let before = h.snapshot();
+    assert_eq!(said(&h.play("sink urn:resmud:verb:name:go north")), REFUSED);
+    assert_eq!(before, h.snapshot(), "something was written");
+}
+
 /// Rewrite the copy of `rel` (relative to the base) by replacing `from` with `to`, which must
 /// be there.
 fn edit(base: &std::path::Path, rel: &str, from: &str, to: &str) {
