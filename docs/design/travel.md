@@ -75,11 +75,15 @@ Names follow `smallest-playable.md`: singular, the type first, partitioned by a 
 | room text | `urn:resmud:view:room:id:{room}` | composition | changes the same way: every thing in the room is shown by its face in the room's realm |
 | go | `urn:resmud:verb:name:go` | **Sink edge** (code) | gains the border: when an exit's `rms:leadsTo` is a room in another realm, it checks the joining portal is accepted by both realms, runs the traveler's own customs, and then writes **one** atom, the character's, as today. Its answer names what stayed behind |
 
-Seven names change or are new rules over names (closure, customs, face, home realm, inventory,
-room text, and the per-realm world list); the closure's name now carries the realm. Three are new
-data (entailment, realm face, portal). Two atoms, the character's and what it carries, move out of
-every realm with their names unchanged: neither name names a realm today, so only the files move.
-One edge changes (`go`). No new edge.
+The map lists sixteen names. Two sealed atoms gain data: the realm's (`rml:accepts`,
+`rml:entailment`) and its shapes (its customs). Three are new data (entailment, realm face,
+portal), and a fourth, the portal's correspondence, lives inside the portal's atom and is v2 (see
+[Done means](#done-means)). Seven are new or changed rules over other names (home realm, closure,
+customs, face, place, inventory and room text); the closure's name now carries the realm, and the
+home realm is answered from one world list per realm. Two atoms, the character's and what it
+carries, move out of every realm with their names unchanged: neither name names a realm today, so
+only the files move. One edge changes (`go`). No new edge; which of the rest are code, and why, is
+under [Code](#code).
 
 ### Rename, never reclassify
 
@@ -141,12 +145,35 @@ always there, and a portal can only be more specific within the destination's ow
 
 ### Code
 
-- **`go`** gains the border, and the border is the only new code. It decides, and can refuse, so
-  it is an edge, as today. Everything it reads is a name: the portal, both realms' acceptance,
-  the traveler's customs. It still writes one atom.
-- **Nothing else is code.** Closure runs the realm's entailment, a stored CONSTRUCT (in the first
-  realm, RDFS's four rules, one property path each), customs is the confined shapes run the verb runner already does, and the face is a
-  transreption over stored data.
+- **`go`** gains the border. It decides, and can refuse, so it is an edge, as today. Everything
+  it reads is a name: the portal, both realms' acceptance, the traveler's customs and the customs
+  of what she carries. It still writes one atom. `take` and `drop` read the customs of the realm
+  she is in, so a thing the realm refuses is not there for either (`src/edge.rs`).
+- **The names the border reads are code; the reasoning and the rules stay data.** Each module
+  says why, and in short:
+  - **closure** and **customs** (`src/customs.rs`): the entailment and the shapes are stored
+    queries, but they must run confined to the graphs they name, so that nothing else a realm
+    serves is read into a thing's closure, and only an invocation can confine its sub-requests.
+    Customs also joins two stored queries (`unsupported`, then `validate`), which one stored
+    query cannot run.
+  - **face** (`src/sight.rs`): whether the realm's face atom is read at all depends on an answer,
+    the thing's home realm; its query takes the thing only as bindings, which no named request
+    can build; and only an invocation can confine it to the three graphs it may read.
+  - **place**, in a host of several realms (`src/home.rs`, D-17): it says no, which no
+    composition can, and the realm to judge her by is an answer, which a named request cannot
+    splice into the customs name it reads. A host of one realm keeps the composition.
+  - **home realm** (`src/home.rs`): a realm's world list is a text, one name per line, and
+    nothing in a named request filters the lines of a text.
+  - **the realm she is in** (`urn:resmud:character:id:{character}:realm`, `src/home.rs`), which
+    her inventory and a look at a name read: her place is an answer, and a named request cannot
+    splice an answer into the name it forwards to.
+  - **the realms' files** (`src/home.rs`): one kernel serves every realm's atoms under the same
+    names, and which realm's directory holds a file is answered by that file's own NotFound,
+    which no composition can choose by. The host checks the world lists against the directories
+    when it opens, and refuses a world where they disagree.
+- **Nothing else is code.** The entailment is a stored CONSTRUCT (in each realm, RDFS's four
+  rules, one property path each), the shapes and the realm's face are the realm's own data, and
+  inventory and room text are compositions over the customs answers (D-07).
 
 ## Economics
 
@@ -196,8 +223,14 @@ One test walks it through on the text face:
    atom, three times.
 5. A war golem with `rm:damage 6` and no declared class is refused at the garden, by entailment.
 6. A portal whose correspondence presents the blaster as a toy is refused when it is written.
+   **v2, not this build** (D-03): with no correspondence there is nothing to reclassify.
 7. A thing with no portal between its home and the realm it is shown in gets that realm's default
-   face, computed from the hub, never from another face.
+   face, computed from the hub, never from another face. **Built for the default face** (D-02);
+   **the portal's own correspondence face is v2**, since it waits on open decision 5. So in this
+   build every face is a realm's default face, the wand of 2 and 4 included, and a portal names
+   its author and the two exits it joins, and carries no correspondence (`tests/travel.rs`,
+   `a_thing_with_no_portal_between_its_home_and_the_realm_shown_in_wears_that_realms_default_face`
+   and `a_face_is_never_computed_from_another_face`).
 
 ## Decided (2026-11-05)
 
